@@ -52,16 +52,27 @@ function ClientReviewVideos() {
             <div className="relative aspect-[4/5] md:aspect-square overflow-hidden rounded-2xl bg-ink">
               <video
                 ref={(el) => setRef(review.id, el)}
-                className={cn("absolute inset-0 h-full w-full", isActive ? "object-contain" : ["scale-[1.015] object-cover", still?.crop])}
-                preload="metadata"
+                className="absolute inset-0 h-full w-full object-contain"
+                preload="none"
                 playsInline
                 controls={isActive}
                 onPlay={() => setPlayingId(review.id)}
                 onPause={() => setPlayingId((current) => (current === review.id ? null : current))}
                 onEnded={() => setPlayingId((current) => (current === review.id ? null : current))}
               >
-                <source src={`${videoReviewSrc(review)}#t=0.5`} type="video/mp4" />
+                <source src={videoReviewSrc(review)} type="video/mp4" />
               </video>
+              {/* The still is a small image, so no video downloads until someone presses play. */}
+              {isActive ? null : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={`/images/reviews/${review.id}.webp`}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  className={cn("absolute inset-0 h-full w-full scale-[1.015] object-cover", still?.crop)}
+                />
+              )}
               {isActive ? null : (
                 <button
                   type="button"
