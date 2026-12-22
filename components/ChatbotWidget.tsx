@@ -87,17 +87,31 @@ export function ChatbotWidget() {
     };
   }, []);
 
-  // One hello per visit, once the page has settled.
+  // One hello per visit, once the page has settled. On a phone it would cover the 3D journey, so it waits until that is over.
   useEffect(() => {
     if (read("sessionStorage", HELLO_KEY)) return;
-    const show = window.setTimeout(() => {
-      write("sessionStorage", HELLO_KEY, "1");
-      if (openNow.current) return;
-      setGreeting(true);
-      setFlash("wave");
-    }, 2500);
-    const hide = window.setTimeout(() => setGreeting(false), 10500);
+    let show = 0;
+    let hide = 0;
+    const greet = () => {
+      show = window.setTimeout(() => {
+        write("sessionStorage", HELLO_KEY, "1");
+        if (openNow.current) return;
+        setGreeting(true);
+        setFlash("wave");
+        hide = window.setTimeout(() => setGreeting(false), 8000);
+      }, 2500);
+    };
+    const journey = screen().width < 640 ? document.querySelector(".journey") : null;
+    const watch = new IntersectionObserver(([entry]) => {
+      window.clearTimeout(show);
+      if (entry.isIntersecting) return;
+      watch.disconnect();
+      greet();
+    });
+    if (journey) watch.observe(journey);
+    else greet();
     return () => {
+      watch.disconnect();
       window.clearTimeout(show);
       window.clearTimeout(hide);
     };

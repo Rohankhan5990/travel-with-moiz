@@ -204,18 +204,18 @@ input[type="range"] {
 .journey-stage {
   --hero-size: clamp(3.1rem, 15.6vw, 6.5rem);
   /* Tall screens: the model takes the space left under the headline and buttons. */
-  --relief-width: clamp(100vw, (100svh - 18.75rem - var(--hero-size) * 1.68) * 1.5, 165vw);
+  --relief-width: clamp(112vw, (100svh - 17rem - var(--hero-size) * 1.68) * 1.5, 170vw);
   --route-width: min(108vw, 80svh);
   height: 100svh;
   min-height: 38rem;
 }
 
 .journey-headline {
-  top: 6.5rem;
+  top: 5.5rem;
 }
 
 .journey-actions {
-  top: calc(13.75rem + var(--hero-size) * 1.68);
+  top: calc(11.25rem + var(--hero-size) * 1.68);
 }
 
 .relief {
@@ -238,7 +238,7 @@ input[type="range"] {
   width: var(--relief-width);
   left: 50%;
   margin-left: calc(var(--relief-width) / -2.1);
-  bottom: -2rem;
+  bottom: 0;
 }
 
 .relief-route {
@@ -386,6 +386,38 @@ input[type="range"] {
   border-radius: 1.75rem;
   background: #fff;
   box-shadow: var(--shadow-lift);
+}
+
+/* Tall screens: the model fills the lower half, so only a wisp of cloud may touch its foot. */
+@media (max-width: 699px), (max-aspect-ratio: 6/5) {
+  .journey {
+    background: linear-gradient(180deg, #74c0ec 0, #bfe2f6 52svh, #ffffff 100svh);
+  }
+
+  .journey-clouds img:first-child,
+  .journey-sky img:nth-child(3) {
+    display: none;
+  }
+
+  .journey-clouds img + img {
+    right: -30%;
+    bottom: -13%;
+    width: 120%;
+  }
+
+  .journey-clouds::after {
+    top: 94%;
+  }
+
+  .journey-sky img {
+    width: 58%;
+    opacity: 0.6;
+  }
+
+  .journey-sky img:nth-child(2) {
+    top: 3%;
+    width: 70%;
+  }
 }
 
 /* Wide screens: text on the left, model on the right. Same test as isWide() in lib/journey-story. */
