@@ -1,44 +1,19 @@
-"use client";
-
-import { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { Plus } from "lucide-react";
 import { faqs } from "@/lib/tours";
-import { cn } from "@/lib/utils";
 
-export function FAQ() {
-  const [active, setActive] = useState(-1);
-
+export function FAQ({ items = faqs }: { items?: { question: string; answer: string }[] }) {
   return (
-    <div className="mx-auto max-w-3xl space-y-3">
-      {faqs.map((faq, index) => (
-        <div
-          key={faq.question}
-          className="overflow-hidden rounded-2xl border border-emerald-900/8 bg-white text-brand-ink shadow-sm"
-        >
-          <button
-            type="button"
-            onClick={() => setActive(active === index ? -1 : index)}
-            className="flex w-full items-center justify-between gap-4 px-6 py-5 text-left font-bold"
-          >
+    <div className="border-t border-line">
+      {items.map((faq) => (
+        <details key={faq.question} name="faq" className="group border-b border-line">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-4 text-base font-bold text-ink transition-colors hover:text-signal sm:text-lg [&::-webkit-details-marker]:hidden">
             {faq.question}
-            <ChevronDown
-              className={cn(
-                "h-5 w-5 shrink-0 transition",
-                active === index ? "rotate-180 text-emerald-700" : "text-slate-400",
-              )}
-            />
-          </button>
-          <div
-            className={cn(
-              "grid transition-all",
-              active === index ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
-            )}
-          >
-            <div className="overflow-hidden">
-              <p className="px-6 pb-5 leading-7 text-slate-600">{faq.answer}</p>
-            </div>
-          </div>
-        </div>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ice transition-colors duration-300 group-open:bg-ink group-open:text-white">
+              <Plus className="h-5 w-5 transition-transform duration-300 group-open:rotate-45" aria-hidden />
+            </span>
+          </summary>
+          <p className="max-w-2xl pb-5 pr-4 leading-relaxed text-ink-soft">{faq.answer}</p>
+        </details>
       ))}
     </div>
   );

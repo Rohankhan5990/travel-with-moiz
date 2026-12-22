@@ -3,30 +3,36 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "create:social-ad": "node scripts/create-social-ad.mjs",
     "compress:kashmir-review": "node scripts/compress-kashmir-review.mjs",
     "build": "node scripts/optimize-images.mjs && node scripts/generate-video-reviews-manifest.mjs && next build && node scripts/prepare-cf-deploy.mjs",
     "optimize:images": "node scripts/optimize-images.mjs",
     "start": "serve -l 3000 out",
     "lint": "eslint",
+    "test": "esbuild lib/*.test.ts --bundle --platform=node --outdir=.next/tests --log-level=error && node --test .next/tests/*.js",
     "deploy:pages": "npm run build && wrangler pages deploy out",
     "deploy": "npm run build && wrangler deploy --x-autoconfig=false"
   },
   "dependencies": {
     "clsx": "^2.1.1",
     "framer-motion": "^12.38.0",
+    "gsap": "^3.15.1",
+    "lenis": "^1.3.32",
     "lucide-react": "^1.14.0",
     "next": "16.2.4",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
-    "tailwind-merge": "^3.5.0"
+    "tailwind-merge": "^3.5.0",
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "^0.188.0",
     "eslint": "^9",
     "eslint-config-next": "16.2.4",
     "ffmpeg-static": "^5.2.0",

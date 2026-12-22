@@ -1,146 +1,71 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { TourCard } from "@/components/TourCard";
+import { SectionHeading } from "@/components/SectionHeading";
 import type { Tour } from "@/lib/tour-types";
-import { cn } from "@/lib/utils";
 
-type PackagesCarouselProps = {
-  tours: Tour[];
-};
+const arrowClass = "btn btn-outline h-12 w-12 p-0 disabled:pointer-events-none disabled:opacity-30";
 
-const arrowBtnClass =
-  "flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-emerald-900/15 bg-white text-emerald-900 shadow-md shadow-emerald-950/10 transition active:scale-95 hover:border-emerald-700/30 hover:bg-emerald-50 disabled:pointer-events-none disabled:opacity-30 sm:h-11 sm:w-11 md:h-12 md:w-12";
+/** Snap rail that lines up with the page grid on the left and runs off the right edge. */
+export function PackagesCarousel({ tours, title, text }: { tours: Tour[]; title: string; text?: string }) {
+  const railRef = useRef<HTMLUListElement>(null);
+  const [edges, setEdges] = useState({ start: true, end: false });
 
-function CarouselNavPair({
-  className,
-  canPrev,
-  canNext,
-  onPrev,
-  onNext,
-}: {
-  className?: string;
-  canPrev: boolean;
-  canNext: boolean;
-  onPrev: () => void;
-  onNext: () => void;
-}) {
-  return (
-    <div className={cn("flex items-center justify-center gap-4", className)}>
-      <button
-        type="button"
-        aria-label="Previous packages"
-        onClick={onPrev}
-        disabled={!canPrev}
-        className={arrowBtnClass}
-      >
-        <ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2.25} aria-hidden />
-      </button>
-      <button
-        type="button"
-        aria-label="Next packages"
-        onClick={onNext}
-        disabled={!canNext}
-        className={arrowBtnClass}
-      >
-        <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2.25} aria-hidden />
-      </button>
-    </div>
-  );
-}
-
-export function PackagesCarousel({ tours }: PackagesCarouselProps) {
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [canPrev, setCanPrev] = useState(false);
-  const [canNext, setCanNext] = useState(false);
-
-  const updateScrollState = useCallback(() => {
-    const el = scrollRef.current;
+  const measure = useCallback(() => {
+    const el = railRef.current;
     if (!el) return;
-    const { scrollLeft, scrollWidth, clientWidth } = el;
-    setCanPrev(scrollLeft > 8);
-    setCanNext(scrollLeft < scrollWidth - clientWidth - 8);
+    setEdges({
+      start: el.scrollLeft < 8,
+      end: el.scrollLeft > el.scrollWidth - el.clientWidth - 8,
+    });
   }, []);
 
   useEffect(() => {
-    const el = scrollRef.current;
+    const el = railRef.current;
     if (!el) return;
-    updateScrollState();
-    el.addEventListener("scroll", updateScrollState, { passive: true });
-    const ro = new ResizeObserver(updateScrollState);
-    ro.observe(el);
+    el.addEventListener("scroll", measure, { passive: true });
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
     return () => {
-      el.removeEventListener("scroll", updateScrollState);
-      ro.disconnect();
+      el.removeEventListener("scroll", measure);
+      observer.disconnect();
     };
-  }, [updateScrollState, tours.length]);
+  }, [measure]);
 
-  const scrollByDir = (dir: -1 | 1) => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const card = el.querySelector<HTMLElement>("[data-package-card]");
-    const w = card?.offsetWidth ?? 320;
-    const gap = window.matchMedia("(min-width: 640px)").matches ? 20 : 12;
-    el.scrollBy({ left: dir * (w + gap), behavior: "smooth" });
+  const step = (direction: 1 | -1) => {
+    const el = railRef.current;
+    const card = el?.firstElementChild as HTMLElement | null;
+    if (!el || !card) return;
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollBy({ left: direction * (card.offsetWidth + 20), behavior: smooth ? "smooth" : "auto" });
   };
 
   return (
-    <div
-      className={cn(
-        "scroll-rail-host max-w-full overflow-hidden rounded-2xl border border-emerald-900/10 bg-white/95 p-2.5 shadow-xl shadow-emerald-950/10 sm:rounded-[2rem] sm:p-4 md:p-5",
-      )}
-    >
-      <CarouselNavPair
-        className="mb-2 gap-3 sm:hidden"
-        canPrev={canPrev}
-        canNext={canNext}
-        onPrev={() => scrollByDir(-1)}
-        onNext={() => scrollByDir(1)}
-      />
-
-      <div className="grid min-w-0 max-w-full items-stretch gap-2 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-3 md:gap-4">
-        <div className="hidden min-w-[3rem] place-self-center sm:flex sm:justify-end">
-          <button
-            type="button"
-            aria-label="Previous packages"
-            onClick={() => scrollByDir(-1)}
-            disabled={!canPrev}
-            className={arrowBtnClass}
-          >
-            <ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2.25} aria-hidden />
+    <div>
+      <div className="flex items-end justify-between gap-6">
+        <SectionHeading title={title} text={text} />
+        <div className="hidden shrink-0 gap-2.5 sm:flex">
+          <button type="button" aria-label="Previous tours" disabled={edges.start} onClick={() => step(-1)} className={arrowClass}>
+            <ArrowLeft className="h-5 w-5" aria-hidden />
           </button>
-        </div>
-
-        <div
-          ref={scrollRef}
-          className="scroll-rail no-scrollbar snap-x snap-mandatory gap-3 scroll-smooth pb-3 pt-0 sm:gap-5 sm:pb-4 [scrollbar-width:thin]"
-        >
-          {tours.map((tour) => (
-            <div
-              key={tour.slug}
-              data-package-card
-              className={cn(
-                "flex w-[18.5rem] max-w-[calc(100%-0.5rem)] shrink-0 snap-start sm:w-[22rem] sm:max-w-none md:w-96 lg:w-[24rem] xl:w-[25rem]",
-              )}
-            >
-              <TourCard tour={tour} layout="carousel" />
-            </div>
-          ))}
-        </div>
-
-        <div className="hidden min-w-[3rem] place-self-center sm:flex sm:justify-start">
-          <button
-            type="button"
-            aria-label="Next packages"
-            onClick={() => scrollByDir(1)}
-            disabled={!canNext}
-            className={arrowBtnClass}
-          >
-            <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2.25} aria-hidden />
+          <button type="button" aria-label="Next tours" disabled={edges.end} onClick={() => step(1)} className={arrowClass}>
+            <ArrowRight className="h-5 w-5" aria-hidden />
           </button>
         </div>
       </div>
+      <ul
+        ref={railRef}
+        className="no-scrollbar mx-[calc(50%-50vw)] mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-8 pt-1 [--rail:max(1rem,calc(50vw-40rem))] sm:mt-8"
+        style={{ paddingInline: "var(--rail)", scrollPaddingInline: "var(--rail)" }}
+      >
+        {tours.map((tour) => (
+          <li key={tour.slug} className="flex w-[82vw] max-w-[23rem] shrink-0 snap-start sm:w-[19.25rem] sm:max-w-none">
+            <TourCard tour={tour} />
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

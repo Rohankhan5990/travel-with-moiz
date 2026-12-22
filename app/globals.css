@@ -1,47 +1,55 @@
 @import "tailwindcss";
 
 :root {
-  --background: #020617;
-  --foreground: #f8fafc;
+  --background: #ffffff;
+  --foreground: #0b1b45;
 
-  /* Brand palette */
-  --brand-forest: #073b2c;
-  --brand-forest-deep: #062a1f;
-  --brand-forest-dark: #09251d;
-  --brand-night: #02120d;
-  --brand-cream: #f8fbf6;
-  --brand-ink: #12392f;
-  --brand-gold: #d4a853;
-  --brand-gold-light: #f0c96a;
-  --brand-glacier: #7dd3fc;
+  /* Karakoram Daylight: glacier white, lapis ink, Attabad turquoise, signal red */
+  --ink: #0b1b45;
+  --ink-deep: #071230;
+  --ink-soft: #465273;
+  --signal: #d3142a;
+  --signal-deep: #ac0c20;
+  --lake: #14b4c8;
+  --lake-deep: #0a7488;
+  --ice: #eef7fb;
+  --line: #d5e2ec;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-brand-forest: var(--brand-forest);
-  --color-brand-forest-deep: var(--brand-forest-deep);
-  --color-brand-forest-dark: var(--brand-forest-dark);
-  --color-brand-night: var(--brand-night);
-  --color-brand-cream: var(--brand-cream);
-  --color-brand-ink: var(--brand-ink);
-  --color-brand-gold: var(--brand-gold);
-  --color-brand-gold-light: var(--brand-gold-light);
-  --color-brand-glacier: var(--brand-glacier);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-display: var(--font-cormorant), ui-serif, Georgia, "Times New Roman", serif;
+  --color-ink: var(--ink);
+  --color-ink-deep: var(--ink-deep);
+  --color-ink-soft: var(--ink-soft);
+  --color-signal: var(--signal);
+  --color-signal-deep: var(--signal-deep);
+  --color-lake: var(--lake);
+  --color-lake-deep: var(--lake-deep);
+  --color-ice: var(--ice);
+  --color-line: var(--line);
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --shadow-lift: 0 18px 40px -18px rgb(11 27 69 / 0.28), 0 2px 6px rgb(11 27 69 / 0.06);
 }
 
 * {
   box-sizing: border-box;
 }
 
+/* `clip`, not `hidden`: a hidden overflow would break position: sticky. */
 html {
-  scroll-behavior: smooth;
   width: 100%;
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-stopped {
+  overflow: clip;
 }
 
 body {
@@ -51,19 +59,20 @@ body {
   text-rendering: optimizeLegibility;
   width: 100%;
   max-width: 100%;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--brand-gold) 35%, white);
-  color: var(--brand-forest-deep);
+  background: var(--lake);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 3px solid var(--lake-deep);
+  outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
   *,
   *::before,
   *::after {
@@ -73,137 +82,564 @@ body {
   }
 }
 
-.noise {
-  position: relative;
+/* ---------------------------------------------------------------------------
+ * Type, buttons, links
+ * ------------------------------------------------------------------------- */
+
+/* Layered so Tailwind utilities (hidden, px-3, w-full) can override them. */
+@layer components {
+.display {
+  font-family: var(--font-poster), "Arial Narrow", var(--font-sans);
+  font-weight: 900;
+  letter-spacing: -0.012em;
+  line-height: 0.88;
+  --tw-leading: 0.88; /* keeps Tailwind text sizes from loosening it */
+  text-transform: uppercase;
+  text-wrap: balance;
 }
 
-.noise::before {
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  content: "";
-  opacity: 0.06;
-  background-image: radial-gradient(circle at 1px 1px, var(--brand-forest) 1px, transparent 0);
-  background-size: 24px 24px;
+.btn {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  border-radius: 9999px;
+  padding: 0.6rem 1.25rem;
+  font-weight: 700;
+  line-height: 1.1;
+  transition: background-color 0.2s, color 0.2s, border-color 0.2s, transform 0.2s;
 }
 
-.font-display {
-  font-family: var(--font-display);
+.btn:active {
+  transform: scale(0.97);
 }
 
-.heading-accent {
-  display: block;
-  width: 3rem;
-  height: 2px;
-  margin: 0.875rem auto 0;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--brand-gold) 20%,
-    var(--brand-gold-light) 50%,
-    var(--brand-gold) 80%,
-    transparent
-  );
+.btn-primary {
+  background: var(--signal);
+  color: #fff;
 }
 
-.heading-accent-left {
-  margin-left: 0;
-  margin-right: auto;
+.btn-primary:hover {
+  background: var(--signal-deep);
 }
 
-.section-surface-light {
-  background-color: var(--brand-cream);
+.btn-ink {
+  background: var(--ink);
+  color: #fff;
 }
 
-.section-surface-dark {
-  background: linear-gradient(
-    180deg,
-    var(--brand-forest) 0%,
-    var(--brand-forest-deep) 50%,
-    var(--brand-forest-dark) 100%
-  );
+.btn-ink:hover {
+  background: #1b3273;
+}
+
+.btn-outline {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.btn-outline:hover {
+  background: var(--ink);
+  color: #fff;
+}
+
+.btn-white {
+  background: #fff;
+  color: var(--ink);
+}
+
+.btn-white:hover {
+  background: var(--ice);
+}
+
+.link {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 2px no-repeat;
+  padding-bottom: 2px;
+  transition: background-size 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.link:hover {
+  background-size: 0 2px;
+  background-position: 100% 100%;
+}
+
+.chip {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  border-radius: 9999px;
+  border: 1.5px solid var(--line);
+  background: #fff;
+  padding: 0.4rem 1.05rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--ink);
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.chip:hover {
+  border-color: var(--ink);
+}
+
+.chip[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+}
+
+input[type="range"] {
+  accent-color: var(--signal);
 }
 
 /* ---------------------------------------------------------------------------
- * Premium surface & light system
+ * 3D journey hero (components/home/JourneyHero)
  * ------------------------------------------------------------------------- */
 
-/* Deep cinematic section — near-black forest with aurora light pools. */
-.section-surface-night {
-  background:
-    radial-gradient(70rem 40rem at 85% -10%, rgba(13, 84, 63, 0.55), transparent 60%),
-    radial-gradient(50rem 30rem at -10% 110%, rgba(212, 168, 83, 0.12), transparent 60%),
-    linear-gradient(180deg, var(--brand-forest-dark) 0%, var(--brand-night) 100%);
+.journey {
+  background: linear-gradient(180deg, #7fc6ee 0, #cfe9f8 48svh, #ffffff 96svh);
 }
 
-/* Aurora ribbon — soft animated light wash for hero / feature sections. */
-.aurora {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
+.journey-stage {
+  --hero-size: clamp(3.1rem, 15.6vw, 6.5rem);
+  /* Tall screens: the model takes the space left under the headline and buttons. */
+  --relief-width: clamp(100vw, (100svh - 18.75rem - var(--hero-size) * 1.68) * 1.5, 165vw);
+  --route-width: min(108vw, 80svh);
+  height: 100svh;
+  min-height: 38rem;
 }
 
-.aurora::after {
-  content: "";
-  pointer-events: none;
+.journey-headline {
+  top: 6.5rem;
+}
+
+.journey-actions {
+  top: calc(13.75rem + var(--hero-size) * 1.68);
+}
+
+.relief {
   position: absolute;
-  inset: -20%;
-  z-index: 0;
-  background:
-    radial-gradient(45rem 26rem at 20% 30%, rgba(125, 211, 252, 0.14), transparent 65%),
-    radial-gradient(40rem 24rem at 80% 20%, rgba(240, 201, 106, 0.14), transparent 65%),
-    radial-gradient(50rem 30rem at 60% 85%, rgba(16, 185, 129, 0.16), transparent 65%);
-  filter: blur(40px);
-  animation: aurora-drift 24s ease-in-out infinite alternate;
-}
-
-@keyframes aurora-drift {
-  0% {
-    transform: translate3d(-3%, -2%, 0) rotate(-1.5deg) scale(1);
-  }
-  100% {
-    transform: translate3d(3%, 2%, 0) rotate(1.5deg) scale(1.06);
-  }
-}
-
-/* Glass panels */
-.glass {
-  background: linear-gradient(135deg, rgba(2, 18, 13, 0.72), rgba(2, 18, 13, 0.60));
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(24px) saturate(1.6);
-  -webkit-backdrop-filter: blur(24px) saturate(1.6);
-  box-shadow:
-    0 24px 60px -20px rgba(0, 0, 0, 0.65),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14);
-}
-
-.glass-soft {
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-}
-
-/* Gold ring glow used on premium CTAs and active states. */
-.gold-glow {
-  box-shadow:
-    0 0 0 1px rgba(212, 168, 83, 0.45),
-    0 12px 40px -12px rgba(212, 168, 83, 0.45);
-}
-
-/* Slow cinematic zoom for hero imagery (pairs with parallax). */
-@keyframes ken-burns {
-  0% {
-    transform: scale(1.02) translate3d(0, 0, 0);
-  }
-  100% {
-    transform: scale(1.12) translate3d(1.5%, -1.5%, 0);
-  }
-}
-
-.ken-burns {
-  animation: ken-burns 28s ease-in-out infinite alternate;
+  z-index: 10;
+  aspect-ratio: 3 / 2;
+  pointer-events: none;
   will-change: transform;
+}
+
+.relief img,
+.relief svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.relief-hero {
+  width: var(--relief-width);
+  left: 50%;
+  margin-left: calc(var(--relief-width) / -2.1);
+  bottom: -2rem;
+}
+
+.relief-route {
+  width: var(--route-width);
+  left: calc((100vw - var(--route-width)) / 2);
+  top: 42svh;
+}
+
+.relief-route path {
+  stroke-dasharray: 1;
+}
+
+/* Cloud banks in front of the model's foot, drifting slowly past each other. */
+.journey-clouds {
+  position: absolute;
+  inset: 0;
+  z-index: 14;
+  pointer-events: none;
+}
+
+.journey-clouds img {
+  position: absolute;
+  bottom: -9%;
+  left: -12%;
+  width: max(78%, 44rem);
+  max-width: none;
+  height: auto;
+}
+
+.journey-clouds img + img {
+  right: -18%;
+  left: auto;
+  bottom: -15%;
+  width: max(92%, 50rem);
+}
+
+/* Mist that hides the model's foot. It runs on below the stage, so no edge shows as the scene scrolls up. */
+.journey-clouds::after {
+  content: "";
+  position: absolute;
+  inset: 82% 0 -46%;
+  background: linear-gradient(transparent, #fff 26%, #fff 62%, transparent);
+}
+
+/* Small clouds crossing the sky behind the headline and the peaks. */
+.journey-sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.journey-sky img {
+  position: absolute;
+  left: 0;
+  top: 7%;
+  width: max(34%, 20rem);
+  max-width: none;
+  height: auto;
+  opacity: 0.8;
+}
+
+.journey-sky img:nth-child(2) {
+  left: 58%;
+  top: 2%;
+  width: max(44%, 24rem);
+}
+
+.journey-sky img:nth-child(3) {
+  left: 34%;
+  top: 24%;
+  width: max(26%, 16rem);
+  opacity: 0.6;
+}
+
+.journey-search {
+  display: none;
+}
+
+.journey-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.journey-stage[data-live] .journey-canvas {
+  opacity: 1;
+}
+
+.journey-stage[data-live] .relief {
+  visibility: hidden;
+}
+
+.journey-pins {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+}
+
+.journey-pins li {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.journey-pin {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 0.4rem;
+  transform: translateX(-50%) scale(0);
+  transform-origin: 50% 100%;
+  transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+.journey-pins li[data-on="true"] .journey-pin {
+  transform: translateX(-50%);
+}
+
+.journey-pin > span {
+  border-radius: 9999px;
+  background: var(--ink);
+  color: #fff;
+  padding: 0.35rem 0.9rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: var(--shadow-lift);
+}
+
+.journey-stops {
+  position: absolute;
+  inset: 0;
+}
+
+.journey-card {
+  overflow: hidden;
+  border-radius: 1.75rem;
+  background: #fff;
+  box-shadow: var(--shadow-lift);
+}
+
+/* Wide screens: text on the left, model on the right. Same test as isWide() in lib/journey-story. */
+@media (min-width: 700px) and (min-aspect-ratio: 6/5) {
+  .journey-stage {
+    --hero-size: min(7.6vw, 14svh, 9rem);
+    --hero-top: max(14svh, 5.25rem); /* clear of the menu bar */
+    min-height: 26rem;
+  }
+
+  .journey-headline {
+    top: var(--hero-top);
+  }
+
+  .journey-actions {
+    top: calc(var(--hero-top) + var(--hero-size) * 1.68 + 8.5rem);
+    bottom: auto;
+  }
+
+  .relief-hero {
+    width: min(82vw, 136svh);
+    left: auto;
+    right: -7vw;
+    margin-left: 0;
+    bottom: -9svh;
+  }
+
+  /* The banks grow with the width, so sink them with it: the lake stays in view. */
+  .journey-clouds img {
+    bottom: calc(-2svh - 9vw);
+  }
+
+  .journey-clouds img + img {
+    bottom: calc(-2svh - 13vw);
+  }
+
+  .relief-route {
+    width: min(74vw, 130svh);
+    left: auto;
+    right: max(1vw, calc(50vw - 43rem));
+    top: auto;
+    bottom: -5svh;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .journey {
+    height: 520svh;
+    /* On tall screens the last view ends well above the fold: bring the next section up. */
+    margin-bottom: -14svh;
+  }
+
+  .journey + * {
+    position: relative;
+    z-index: 20;
+  }
+
+  .journey-stage {
+    position: sticky;
+    top: 0;
+  }
+
+  .relief-route {
+    transform: translateY(110svh);
+  }
+
+  /* Switched on by scroll position (data-on). */
+  [data-stop],
+  [data-road-title] {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(1.75rem);
+    transition: opacity 0.28s, transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s 0.28s;
+  }
+
+  [data-stop][data-on="true"],
+  [data-road-title][data-on="true"] {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition-delay: 0s;
+  }
+
+  .journey-stops {
+    pointer-events: none;
+  }
+
+  .journey-card {
+    position: absolute;
+    bottom: 1.5rem;
+    left: 0;
+    width: calc(100% - 4rem);
+    max-width: 20rem;
+    pointer-events: auto;
+  }
+
+  @media (min-width: 700px) and (min-aspect-ratio: 6/5) {
+    .journey {
+      margin-bottom: 0;
+    }
+
+    .journey-card {
+      bottom: 10svh;
+    }
+  }
+}
+
+/* The search bar needs a screen with room under the buttons. */
+@media (min-width: 1024px) and (min-aspect-ratio: 6/5) and (min-height: 700px) {
+  .journey-search {
+    display: block;
+    bottom: 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .journey-clouds img {
+    translate: calc(var(--part, 0) * -45%) 0;
+    animation: cloud-roll 17s ease-in-out infinite alternate;
+  }
+
+  .journey-clouds img + img {
+    translate: calc(var(--part, 0) * 45%) 0;
+    animation-direction: alternate-reverse;
+    animation-duration: 23s;
+  }
+
+  /* Each crosses the whole sky; negative delays start them part of the way over. */
+  .journey-sky img {
+    left: 0;
+    animation: cloud-cross 70s linear -14s infinite;
+  }
+
+  .journey-sky img:nth-child(2) {
+    left: 0;
+    animation-duration: 95s;
+    animation-delay: -62s;
+  }
+
+  .journey-sky img:nth-child(3) {
+    left: 0;
+    animation-duration: 55s;
+    animation-delay: -30s;
+  }
+}
+
+@keyframes cloud-roll {
+  from { transform: translate(-9%, 5%) scale(1); }
+  to { transform: translate(11%, -5%) scale(1.08); }
+}
+
+@keyframes cloud-cross {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100vw); }
+}
+
+/* Phones on their side: no room for the photo above the text. */
+@media (min-width: 700px) and (max-height: 520px) {
+  .journey-stage {
+    --hero-size: 17svh;
+  }
+
+  /* Keep the clouds under the model, clear of the text. */
+  .journey-clouds img:first-child {
+    display: none;
+  }
+
+  .journey-clouds img + img {
+    right: -14%;
+    bottom: -22%;
+    width: 72%;
+  }
+}
+
+@media (max-height: 520px) and (prefers-reduced-motion: no-preference) {
+  .journey-card > div:has(img) {
+    display: none;
+  }
+}
+
+/* Reduced motion: the same content as a normal page, with nothing pinned. */
+@media (prefers-reduced-motion: reduce) {
+  .journey-stage {
+    height: auto;
+    padding-top: max(100svh, 42rem);
+  }
+
+  .relief-hero {
+    bottom: auto;
+    top: calc(max(100svh, 42rem) - var(--relief-width) / 1.5);
+  }
+
+  @media (min-width: 700px) and (min-aspect-ratio: 6/5) {
+    .relief-hero {
+      top: calc(max(100svh, 42rem) - min(54.7vw, 90.7svh));
+    }
+  }
+
+  .journey-stops,
+  .journey-stops * {
+    position: static;
+  }
+
+  .journey-stops {
+    padding-block: 4rem;
+  }
+
+  .journey-card {
+    position: relative;
+  }
+
+  .journey-card img {
+    position: static;
+  }
+
+  .journey-stops ol {
+    display: grid;
+    gap: 1rem;
+    margin-top: 2.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    align-items: start;
+  }
+
+  .relief-route,
+  .journey-canvas,
+  .journey-pins {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Destination panels
+ * ------------------------------------------------------------------------- */
+
+@media (min-width: 1024px) {
+  .panels {
+    display: flex;
+    gap: 0.75rem;
+    height: min(68vh, 38rem);
+  }
+
+  .panel {
+    flex: 1 1 0;
+    min-width: 0;
+    transition: flex-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .panel[data-open="true"] {
+    flex-grow: 4.2;
+  }
+}
+
+.panel-copy {
+  transition: opacity 0.35s, transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 /* Shimmer for skeleton loaders. */
@@ -219,39 +655,12 @@ body {
 .skeleton {
   background: linear-gradient(
     100deg,
-    rgba(255, 255, 255, 0.05) 40%,
-    rgba(255, 255, 255, 0.14) 50%,
-    rgba(255, 255, 255, 0.05) 60%
+    rgba(11, 27, 69, 0.05) 40%,
+    rgba(11, 27, 69, 0.1) 50%,
+    rgba(11, 27, 69, 0.05) 60%
   );
   background-size: 120rem 100%;
   animation: shimmer 2.2s linear infinite;
-}
-
-/* Gentle float for decorative elements / map markers. */
-@keyframes float-y {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-8px);
-  }
-}
-
-.float-y {
-  animation: float-y 5s ease-in-out infinite;
-}
-
-/* Slow dash crawl for route lines on the interactive map. */
-@keyframes route-dash {
-  to {
-    stroke-dashoffset: -48;
-  }
-}
-
-.route-dash {
-  stroke-dasharray: 3 9;
-  animation: route-dash 6s linear infinite;
 }
 
 /* Hide scrollbars on snap rails while keeping scrollability. */
@@ -267,7 +676,7 @@ body {
 /* Thin themed scrollbar for in-panel scrolling (compare tray, chat). */
 .scrollbar-luxe {
   scrollbar-width: thin;
-  scrollbar-color: rgba(212, 168, 83, 0.5) transparent;
+  scrollbar-color: rgba(11, 27, 69, 0.3) transparent;
 }
 
 .scrollbar-luxe::-webkit-scrollbar {
@@ -277,7 +686,7 @@ body {
 
 .scrollbar-luxe::-webkit-scrollbar-thumb {
   border-radius: 9999px;
-  background: rgba(212, 168, 83, 0.5);
+  background: rgba(11, 27, 69, 0.3);
 }
 
 /* Horizontal snap rails (carousels) — scroll inside, never widen the page. */
@@ -300,4 +709,141 @@ body {
 /* Balanced multiline headlines. */
 .text-balance {
   text-wrap: balance;
+}
+
+/* ---------------------------------------------------------------------------
+ * Homepage sections that answer to scrolling. Without scroll timelines (or with
+ * reduced motion) every one of them simply rests in its finished state.
+ * ------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .marquee {
+      animation: marquee linear both;
+      animation-timeline: view();
+    }
+
+    .moment {
+      height: 190svh;
+      view-timeline: --moment block;
+    }
+
+    .moment-stage {
+      position: sticky;
+      top: 0;
+    }
+
+    .moment-photo {
+      animation: moment-open linear both;
+      animation-timeline: --moment;
+      animation-range: entry 55% contain 45%;
+    }
+
+    .moment-copy {
+      animation: moment-copy linear both;
+      animation-timeline: --moment;
+      animation-range: contain 12% contain 45%;
+    }
+
+    .climb {
+      view-timeline: --climb block;
+    }
+
+    .climb-draw {
+      animation: climb-draw linear both;
+      animation-timeline: --climb;
+      animation-range: entry 10% entry 100%;
+    }
+
+    .drift {
+      animation: drift linear both;
+      animation-timeline: view();
+    }
+
+    @media (min-width: 1024px) {
+      .wall-slow,
+      .wall-fast {
+        animation: wall-slow linear both;
+        animation-timeline: view();
+      }
+
+      .wall-fast {
+        animation-name: wall-fast;
+      }
+    }
+  }
+}
+
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-38%); }
+}
+
+@keyframes moment-open {
+  from { clip-path: inset(3% 12% 16% round 2rem); }
+  to { clip-path: inset(0 0 round 0); }
+}
+
+@keyframes moment-copy {
+  from { opacity: 0; transform: translateY(2.5rem); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes climb-draw {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
+
+@keyframes drift {
+  from { transform: scale(1.14) translateY(-4%); }
+  to { transform: scale(1.14) translateY(4%); }
+}
+
+@keyframes wall-slow {
+  from { transform: translateY(2.5rem); }
+  to { transform: translateY(-2.5rem); }
+}
+
+@keyframes wall-fast {
+  from { transform: translateY(7rem); }
+  to { transform: translateY(-7rem); }
+}
+
+/* Moiz Assistant, the chat */
+.assistant-typing i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--lake-deep);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .assistant-panel {
+    animation: assistant-open 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+  }
+
+  .assistant-in {
+    animation: assistant-in 0.32s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+    animation-delay: calc(var(--i, 0) * 50ms);
+  }
+
+  .assistant-typing i {
+    animation: assistant-dot 1s ease-in-out infinite;
+  }
+
+  .assistant-typing i:nth-of-type(2) { animation-delay: 0.14s; }
+  .assistant-typing i:nth-of-type(3) { animation-delay: 0.28s; }
+}
+
+@keyframes assistant-open {
+  from { opacity: 0; transform: scale(0.6); }
+}
+
+@keyframes assistant-in {
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+@keyframes assistant-dot {
+  0%, 60%, 100% { transform: none; }
+  30% { transform: translateY(-5px); }
 }

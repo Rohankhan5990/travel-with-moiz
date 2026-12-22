@@ -1,433 +1,255 @@
 "use client";
 
-import Image from "next/image";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
+import { X } from "lucide-react";
+import { asideClass, useStepAside } from "@/components/FloatingWhatsApp";
+import { Guide, type GuideMood } from "@/components/assistant/Guide";
+import { anchorToPoint, clampPoint, parseAnchor, placePanel, pointToAnchor, type Anchor, type Point, type Viewport } from "@/lib/chat-placement";
 import { cn } from "@/lib/utils";
-import { brand } from "@/lib/whatsapp";
-import { Loader2, RotateCcw, SendHorizontal } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
-import type { Components } from "react-markdown";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
 
-/** Public asset: `public/chatbot.png`. */
-const CHATBOT_ICON_SRC = "/chatbot.png";
+/** The chat and the tour data it answers from load on the first press. */
+const loadChat = () => import("@/components/assistant/AssistantChat");
+const AssistantChat = dynamic(loadChat, { ssr: false });
 
-type Role = "user" | "assistant";
+const SPOT_KEY = "twm-assistant-spot";
+const HELLO_KEY = "twm-assistant-hello";
+/** Travel in px before a press counts as a drag. */
+const DRAG_FROM = 6;
 
-type ChatMessage = {
-  id: string;
-  role: Role;
-  text: string;
-};
-
-function normalizeApiBase(raw: string | undefined): string | null {
-  if (!raw?.trim()) return null;
-  return raw.trim().replace(/\/+$/, "");
-}
-
-const WELCOME_MESSAGE: ChatMessage = {
-  id: "welcome",
-  role: "assistant",
-  text: "",
-};
-
-function WelcomeAssistantMessage() {
-  return (
-    <div className="mr-auto w-full max-w-[95%]" role="status">
-      <div
-        className={cn(
-          "rounded-xl border border-amber-500/15 bg-slate-800/95 px-2.5 py-2.5 shadow-inner shadow-black/15 ring-1 ring-white/5 sm:rounded-2xl sm:px-3 sm:py-3",
-        )}
-      >
-        <p className="text-[0.8125rem] font-bold leading-snug tracking-tight text-amber-100 sm:text-[0.875rem]">
-          🌍 Welcome to Travel With Moiz!
-        </p>
-        <div className="my-1.5 h-px bg-slate-600/35 sm:my-2" aria-hidden />
-        <p className="text-[0.75rem] font-medium leading-snug text-white sm:text-[0.8125rem]">
-          Your travel assistant is online ✨
-        </p>
-        <p className="mt-1.5 text-[0.75rem] leading-snug text-slate-400 sm:mt-2 sm:text-[0.8125rem]">
-          Ask me about tours, destinations, pricing, itineraries, hotels, and
-          travel plans across Pakistan.
-        </p>
-      </div>
-    </div>
-  );
-}
-
-const assistantMarkdownComponents: Partial<Components> = {
-  p: ({ children }) => (
-    <p className="mb-2 text-[0.8125rem] leading-relaxed text-slate-100 last:mb-0 sm:text-[0.9375rem]">
-      {children}
-    </p>
-  ),
-  strong: ({ children }) => (
-    <strong className="font-semibold text-amber-100">{children}</strong>
-  ),
-  em: ({ children }) => <em className="italic text-slate-200">{children}</em>,
-  ul: ({ children }) => (
-    <ul className="mb-2 list-disc space-y-1.5 pl-4 text-[0.8125rem] text-slate-100 marker:text-amber-300/90 last:mb-0 sm:text-[0.9375rem]">
-      {children}
-    </ul>
-  ),
-  ol: ({ children }) => (
-    <ol className="mb-2 list-decimal space-y-1.5 pl-4 text-[0.8125rem] text-slate-100 marker:font-medium marker:text-amber-300/90 last:mb-0 sm:pl-5 sm:text-[0.9375rem]">
-      {children}
-    </ol>
-  ),
-  li: ({ children }) => (
-    <li className="leading-relaxed [&>p]:mb-0">{children}</li>
-  ),
-  h1: ({ children }) => (
-    <h3 className="mb-2 mt-3 text-[0.92rem] font-bold text-amber-50 first:mt-0 sm:text-[1rem]">
-      {children}
-    </h3>
-  ),
-  h2: ({ children }) => (
-    <h3 className="mb-2 mt-2.5 text-[0.88rem] font-bold text-amber-50 first:mt-0 sm:text-[0.96rem]">
-      {children}
-    </h3>
-  ),
-  h3: ({ children }) => (
-    <h3 className="mb-1.5 mt-2 text-[0.8rem] font-semibold text-amber-100/95 first:mt-0 sm:text-[0.875rem]">
-      {children}
-    </h3>
-  ),
-  hr: () => (
-    <hr className="my-3 border-0 border-t border-slate-600/55" aria-hidden />
-  ),
-  a: ({ href, children }) => (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="break-words font-medium text-amber-200 underline decoration-amber-400/45 underline-offset-2 hover:text-amber-50"
-    >
-      {children}
-    </a>
-  ),
-  blockquote: ({ children }) => (
-    <blockquote className="my-2 border-l-2 border-amber-400/40 pl-3 text-slate-300">
-      {children}
-    </blockquote>
-  ),
-  pre: ({ children }) => (
-    <pre className="mb-2 max-w-full overflow-x-auto rounded-lg border border-white/10 bg-slate-950/85 p-2.5 font-mono text-[0.75rem] leading-snug text-slate-100 last:mb-0 [&>code]:block [&>code]:border-0 [&>code]:bg-transparent [&>code]:p-0">
-      {children}
-    </pre>
-  ),
-  code: ({ className, children, ...props }) => {
-    const isBlock =
-      !!className && String(className).includes("language-");
-    if (isBlock) {
-      return (
-        <code className={cn("block font-mono", className)} {...props}>
-          {children}
-        </code>
-      );
-    }
-    return (
-      <code
-        className="rounded bg-slate-900/90 px-1 py-[0.05rem] font-mono text-[0.84em]"
-        {...props}
-      >
-        {children}
-      </code>
-    );
-  },
-  table: ({ children }) => (
-    <div className="my-2 max-w-full overflow-x-auto rounded-lg border border-white/10">
-      <table className="w-full border-collapse text-[0.75rem] sm:text-[0.8125rem]">
-        {children}
-      </table>
-    </div>
-  ),
-  thead: ({ children }) => (
-    <thead className="bg-slate-900/75">{children}</thead>
-  ),
-  th: ({ children }) => (
-    <th className="border border-white/15 px-2 py-1.5 text-left font-semibold text-amber-100">
-      {children}
-    </th>
-  ),
-  td: ({ children }) => (
-    <td className="border border-white/10 px-2 py-1.5 leading-snug text-slate-200">
-      {children}
-    </td>
-  ),
-};
-
-function AssistantMessage({ text }: { text: string }) {
-  return (
-    <div className="mr-auto max-w-[95%]">
-      <div
-        className={cn(
-          "rounded-xl border border-amber-500/15 bg-slate-800/95 px-2.5 py-2.5 text-slate-100 shadow-inner shadow-black/20 ring-1 ring-white/5 sm:rounded-2xl sm:px-3.5 sm:py-3",
-        )}
-      >
-        <div className="assistant-markdown break-words">
-          <ReactMarkdown
-            remarkPlugins={[remarkGfm]}
-            components={assistantMarkdownComponents}
-          >
-            {text}
-          </ReactMarkdown>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export function ChatbotWidget() {
-  const apiBase = normalizeApiBase(process.env.NEXT_PUBLIC_CHAT_API_URL);
-
-  const [open, setOpen] = useState(false);
-  const [input, setInput] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const fetchAbortRef = useRef<AbortController | null>(null);
-
-  const resetChat = useCallback(() => {
-    fetchAbortRef.current?.abort();
-    fetchAbortRef.current = null;
-    setLoading(false);
-    setInput("");
-    setMessages([WELCOME_MESSAGE]);
-  }, []);
-
-  const togglePanel = () => {
-    setOpen((prev) => {
-      const next = !prev;
-      if (next) {
-        setMessages((msgs) => (msgs.length ? msgs : [WELCOME_MESSAGE]));
-      }
-      return next;
-    });
-  };
-
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    el.scrollTop = el.scrollHeight;
-  }, [messages, loading, open]);
-
-  const sendMessage = useCallback(async () => {
-    const trimmed = input.trim();
-    if (!trimmed || !apiBase || loading) return;
-
-    fetchAbortRef.current?.abort();
-    const ctrl = new AbortController();
-    fetchAbortRef.current = ctrl;
-
-    const userMsg: ChatMessage = {
-      id: crypto.randomUUID(),
-      role: "user",
-      text: trimmed,
-    };
-
-    setMessages((prev) => [...prev, userMsg]);
-    setInput("");
-    setLoading(true);
-
-    try {
-      const res = await fetch(`${apiBase}/api/chat`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: trimmed }),
-        signal: ctrl.signal,
-      });
-
-      const data = (await res.json()) as {
-        answer?: string;
-        error?: string;
-      };
-
-      if (!res.ok) {
-        throw new Error(data.error ?? `Request failed (${res.status})`);
-      }
-
-      const answer = data.answer?.trim();
-      if (!answer) {
-        throw new Error("Empty reply from assistant");
-      }
-
-      if (ctrl.signal.aborted) {
-        return;
-      }
-
-      setMessages((prev) => [
-        ...prev,
-        { id: crypto.randomUUID(), role: "assistant", text: answer },
-      ]);
-    } catch (e) {
-      if (e instanceof Error && e.name === "AbortError") {
-        return;
-      }
-      const msg =
-        e instanceof Error ? e.message : "Something went wrong. Try again.";
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: crypto.randomUUID(),
-          role: "assistant",
-          text: `Sorry — ${msg}`,
-        },
-      ]);
-    } finally {
-      if (fetchAbortRef.current === ctrl) {
-        fetchAbortRef.current = null;
-      }
-      setLoading(false);
-    }
-  }, [apiBase, input, loading]);
-
-  if (!apiBase) {
+function read(store: "localStorage" | "sessionStorage", key: string) {
+  try {
+    return window[store].getItem(key);
+  } catch {
     return null;
   }
+}
+
+function write(store: "localStorage" | "sessionStorage", key: string, value: string | null) {
+  try {
+    if (value === null) window[store].removeItem(key);
+    else window[store].setItem(key, value);
+  } catch {
+    // Storage blocked: the guide simply forgets its spot.
+  }
+}
+
+function screen(): Viewport {
+  const view = window.visualViewport;
+  return { width: document.documentElement.clientWidth, height: view?.height ?? window.innerHeight };
+}
+
+/** Moiz Assistant: a floating guide you can drag anywhere, with a chat about the tours. */
+export function ChatbotWidget() {
+  const onTourPage = usePathname().startsWith("/tours/");
+  const { ref: ball, aside } = useStepAside<HTMLButtonElement>();
+  const [view, setView] = useState<Viewport>(screen);
+  const [spot, setSpot] = useState<Anchor | null>(() => parseAnchor(read("localStorage", SPOT_KEY)));
+  const [drag, setDrag] = useState<{ point: Point; lean: number } | null>(null);
+  const [open, setOpen] = useState(false);
+  const [started, setStarted] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [flash, setFlash] = useState<GuideMood | null>(null);
+  const [unseen, setUnseen] = useState(false);
+  const [greeting, setGreeting] = useState(false);
+  const press = useRef<{ x: number; y: number; from: Point; last: Point; moved: boolean } | null>(null);
+  const skipClick = useRef(false);
+  const openNow = useRef(false);
+
+  const phone = view.width < 640;
+  const size = phone ? 60 : 76;
+  // The booking bar on tour pages, and the WhatsApp button everywhere else.
+  const bar = onTourPage && view.width < 1024 ? 84 : 0;
+  const homeLift = onTourPage ? bar : phone ? 64 : 84;
+  const home = clampPoint({ x: view.width, y: view.height }, size, view, homeLift);
+  const clearOfWhatsApp = (point: Point): Point =>
+    !onTourPage && point.x > view.width - size - 76 && point.y > home.y ? { ...point, y: home.y } : point;
+  const rest = spot ? clearOfWhatsApp(anchorToPoint(spot, size, view, bar)) : home;
+  const at = drag?.point ?? rest;
+
+  const panel = placePanel(at, size, view);
+  const panelStyle: CSSProperties = phone
+    ? { left: 8, right: 8, bottom: `calc(100dvh - ${view.height}px + 8px)`, height: Math.min(640, view.height - 16), transformOrigin: "100% 100%" }
+    : { left: panel.left, top: panel.top, width: panel.width, height: panel.height, transformOrigin: panel.origin };
+
+  useEffect(() => {
+    openNow.current = open;
+  }, [open]);
+
+  useEffect(() => {
+    const measure = () => setView(screen());
+    window.addEventListener("resize", measure);
+    window.visualViewport?.addEventListener("resize", measure);
+    return () => {
+      window.removeEventListener("resize", measure);
+      window.visualViewport?.removeEventListener("resize", measure);
+    };
+  }, []);
+
+  // One hello per visit, once the page has settled.
+  useEffect(() => {
+    if (read("sessionStorage", HELLO_KEY)) return;
+    const show = window.setTimeout(() => {
+      write("sessionStorage", HELLO_KEY, "1");
+      if (openNow.current) return;
+      setGreeting(true);
+      setFlash("wave");
+    }, 2500);
+    const hide = window.setTimeout(() => setGreeting(false), 10500);
+    return () => {
+      window.clearTimeout(show);
+      window.clearTimeout(hide);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!flash) return;
+    const done = window.setTimeout(() => setFlash(null), 1300);
+    return () => window.clearTimeout(done);
+  }, [flash]);
+
+  function settle(point: Point | null) {
+    const next = point && pointToAnchor(point, view);
+    setSpot(next);
+    write("localStorage", SPOT_KEY, next && JSON.stringify(next));
+  }
+
+  function toggle() {
+    setGreeting(false);
+    setUnseen(false);
+    setStarted(true);
+    setOpen(!open);
+  }
+
+  function close() {
+    setOpen(false);
+    window.setTimeout(() => ball.current?.focus({ preventScroll: true }), 30);
+  }
+
+  function onPointerDown(event: PointerEvent<HTMLButtonElement>) {
+    if (event.button !== 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    press.current = { x: event.clientX, y: event.clientY, from: rest, last: rest, moved: false };
+  }
+
+  function onPointerMove(event: PointerEvent<HTMLButtonElement>) {
+    const p = press.current;
+    if (!p) return;
+    const dx = event.clientX - p.x;
+    const dy = event.clientY - p.y;
+    if (!p.moved && Math.hypot(dx, dy) < DRAG_FROM) return;
+    p.moved = true;
+    setGreeting(false);
+    const point = clampPoint({ x: p.from.x + dx, y: p.from.y + dy }, size, view, bar);
+    const step = point.x - p.last.x;
+    p.last = point;
+    setDrag((now) => ({ point, lean: step ? Math.sign(step) : (now?.lean ?? 0) }));
+  }
+
+  function onPointerEnd() {
+    const p = press.current;
+    press.current = null;
+    if (!p?.moved) return;
+    // The click that ends a drag is not a press.
+    skipClick.current = true;
+    window.setTimeout(() => (skipClick.current = false), 0);
+    settle(clearOfWhatsApp(p.last));
+    setDrag(null);
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    const step = event.shiftKey ? 48 : 16;
+    const move = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key];
+    if (event.key === "Home") settle(null);
+    else if (move) settle(clearOfWhatsApp(clampPoint({ x: rest.x + move[0], y: rest.y + move[1] }, size, view, bar)));
+    else return;
+    event.preventDefault();
+  }
+
+  const mood: GuideMood = drag ? "dragging" : busy ? "thinking" : (flash ?? (open ? "open" : "idle"));
+  const onRight = at.x + size / 2 >= view.width / 2;
+  // It gives way to page content only from its own corner; a spot you chose is respected.
+  const stepAside = aside && !spot && !drag && !open && !greeting && !unseen;
 
   return (
     <>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls="travel-chat-panel"
-        aria-label={
-          open ? "Close tour assistant chat" : "Open tour assistant chat"
-        }
-        onClick={togglePanel}
-        className={cn(
-          "fixed z-[55] flex h-12 w-12 items-center justify-center overflow-hidden rounded-full bg-white shadow-2xl shadow-black/35 ring-1 ring-black/10 transition hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300/70 sm:h-14 sm:w-14",
-          "bottom-[6.25rem] right-4 sm:bottom-[7.25rem] sm:right-5",
-          "max-[480px]:bottom-[10.75rem]",
-        )}
-      >
-        <Image
-          src={CHATBOT_ICON_SRC}
-          alt=""
-          width={52}
-          height={52}
-          className="h-8 w-8 object-contain sm:h-9 sm:w-9"
+      {started ? (
+        <AssistantChat
+          sheet={phone}
+          style={panelStyle}
+          hidden={Boolean(drag)}
+          visible={open}
+          onClose={close}
+          onBusy={setBusy}
+          onReply={(found) => {
+            if (found) setFlash("cheer");
+            if (!openNow.current) setUnseen(true);
+          }}
         />
-      </button>
-
-      {open ? (
-        <div
-          id="travel-chat-panel"
-          role="dialog"
-          aria-modal="false"
-          aria-label="Travel with Moiz chat"
-          className={cn(
-            "fixed z-[56] flex flex-col overflow-hidden rounded-xl border border-amber-500/25 bg-slate-950/96 shadow-2xl shadow-black/60 backdrop-blur-xl",
-            "bottom-[15rem] right-4 max-h-[min(52vh,22.5rem)] w-[min(17.75rem,calc(100%-2rem))]",
-            "max-[480px]:bottom-[14.25rem]",
-            "sm:bottom-[11.25rem] sm:right-5 sm:max-h-[min(72vh,32rem)] sm:w-[min(22rem,calc(100%-2.5rem))] sm:rounded-2xl",
-          )}
-        >
-          <header className="flex items-center gap-2 border-b border-white/10 bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 px-2.5 py-2 sm:gap-3 sm:px-4 sm:py-3.5">
-            <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-900/95 ring-2 ring-amber-300/35 shadow-md shadow-black/50 sm:h-12 sm:w-12">
-              <Image
-                src={CHATBOT_ICON_SRC}
-                alt="Tour assistant"
-                width={48}
-                height={48}
-                className="h-full w-full object-contain p-[3px] sm:p-1"
-              />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[0.875rem] font-black tracking-tight text-white sm:text-[0.95rem]">
-                {brand.name}
-              </p>
-              <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 sm:mt-1 sm:gap-x-2 sm:gap-y-1">
-                <p className="text-[0.52rem] font-bold uppercase tracking-[0.28em] text-amber-300 sm:text-[0.62rem] sm:tracking-[0.42em]">
-                  Explore Pakistan · Assistant
-                </p>
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-950/50 px-[5px] py-[1px] text-[9px] font-semibold text-emerald-300/95 sm:gap-1.5 sm:px-2 sm:py-0.5 sm:text-[10px]">
-                  <span
-                    className="relative flex h-1.5 w-1.5"
-                    aria-hidden
-                  >
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-40" />
-                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                  </span>
-                  Online
-                </span>
-              </div>
-            </div>
-            <button
-              type="button"
-              aria-label="Start new conversation"
-              title="New chat — clear conversation"
-              onClick={resetChat}
-              className="inline-flex shrink-0 touch-manipulation items-center justify-center rounded-lg border border-white/15 bg-white/5 p-1.5 text-amber-200/95 transition hover:border-amber-400/35 hover:bg-amber-400/10 hover:text-amber-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300/60 sm:p-2"
-            >
-              <RotateCcw className="h-4 w-4 stroke-[2.25]" aria-hidden />
-            </button>
-          </header>
-
-          <div
-            ref={scrollRef}
-            className="flex flex-1 flex-col gap-2 overflow-y-auto bg-slate-950/40 px-2 py-2.5 sm:gap-3 sm:px-3 sm:py-4"
-          >
-            {messages.map((m) => {
-              if (m.role === "user") {
-                return (
-                  <div
-                    key={m.id}
-                    className={cn(
-                      "ml-auto max-w-[92%] rounded-xl border border-amber-400/25 bg-gradient-to-br from-slate-800/90 to-slate-900/90 px-3 py-2 text-[0.8125rem] leading-relaxed whitespace-pre-wrap text-slate-50 shadow-md shadow-black/20 sm:rounded-2xl sm:px-3.5 sm:py-3 sm:text-[0.9375rem]",
-                    )}
-                  >
-                    {m.text}
-                  </div>
-                );
-              }
-              if (m.id === "welcome") {
-                return <WelcomeAssistantMessage key={m.id} />;
-              }
-              return <AssistantMessage key={m.id} text={m.text} />;
-            })}
-            {loading ? (
-              <div className="mr-auto flex max-w-[92%] items-center gap-1.5 rounded-xl border border-slate-600/40 bg-slate-800/80 px-3 py-2 text-xs text-slate-300 sm:gap-2 sm:rounded-2xl sm:px-4 sm:py-3 sm:text-sm">
-                <Loader2 className="h-4 w-4 shrink-0 animate-spin text-amber-300" aria-hidden />
-                Finding an answer…
-              </div>
-            ) : null}
-          </div>
-
-          <footer className="border-t border-white/10 bg-slate-950/95 px-2 py-2 sm:px-3 sm:py-3">
-            <div className="flex gap-1.5 sm:gap-2">
-              <label htmlFor="travel-chat-input" className="sr-only">
-                Message
-              </label>
-              <input
-                id="travel-chat-input"
-                type="text"
-                value={input}
-                disabled={loading}
-                placeholder="Ask about destinations, tours, booking…"
-                className="min-h-10 flex-1 rounded-lg border border-slate-600/60 bg-slate-900/80 px-2.5 text-[0.8125rem] text-slate-100 placeholder:text-slate-500 focus:border-amber-400/50 focus:outline-none focus:ring-2 focus:ring-amber-400/25 disabled:opacity-60 sm:min-h-11 sm:rounded-xl sm:px-3.5 sm:text-sm"
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    void sendMessage();
-                  }
-                }}
-              />
-              <button
-                type="button"
-                disabled={loading || !input.trim()}
-                aria-label="Send message"
-                onClick={() => void sendMessage()}
-                className="inline-flex h-10 min-w-10 shrink-0 items-center justify-center rounded-lg border border-amber-300/70 bg-slate-900 text-white transition hover:bg-amber-300 hover:text-emerald-950 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-slate-900 disabled:hover:text-white sm:h-11 sm:min-w-11 sm:rounded-xl"
-              >
-                <SendHorizontal className="h-5 w-5" aria-hidden strokeWidth={2} />
-              </button>
-            </div>
-          </footer>
-        </div>
       ) : null}
+
+      <div style={{ left: at.x, top: at.y }} className={cn("group/guide fixed z-[66] transition-[opacity,visibility] duration-200", (stepAside || (open && phone)) && asideClass)}>
+        <button
+          ref={ball}
+          type="button"
+          aria-expanded={open}
+          aria-controls={started ? "assistant-chat" : undefined}
+          aria-label={open ? "Close chat with Moiz Assistant" : `${unseen ? "New reply. " : ""}Chat with Moiz Assistant, our automated tour guide`}
+          aria-describedby="assistant-hint"
+          onPointerEnter={() => void loadChat()}
+          onFocus={() => void loadChat()}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerEnd}
+          onPointerCancel={onPointerEnd}
+          onKeyDown={onKeyDown}
+          onClick={() => {
+            if (skipClick.current) skipClick.current = false;
+            else toggle();
+          }}
+          style={
+            {
+              width: size,
+              height: size,
+              ...(drag ? { "--lean": drag.lean } : {}),
+            } as CSSProperties
+          }
+          className={cn("relative block touch-none select-none rounded-full", drag ? "cursor-grabbing" : "cursor-pointer")}
+        >
+          <Guide size={`${size}px`} mood={mood} flip={!onRight} />
+          {open ? (
+            <span aria-hidden className="absolute -right-0.5 bottom-0 flex h-6 w-6 items-center justify-center rounded-full bg-ink text-white shadow-lift">
+              <X className="h-3.5 w-3.5" strokeWidth={3} />
+            </span>
+          ) : unseen ? (
+            <span aria-hidden className="absolute right-0 top-1 h-4 w-4 rounded-full border-2 border-white bg-signal" />
+          ) : null}
+        </button>
+        <span id="assistant-hint" className="sr-only">Drag it or use the arrow keys to move it. Home puts it back in the corner.</span>
+
+        {!open && !drag ? (
+          // The ball is the real control; the bubble only gives a mouse or finger a bigger target.
+          <span
+            aria-hidden
+            onClick={greeting ? toggle : undefined}
+            className={cn(
+              "absolute bottom-2 w-max rounded-2xl bg-white text-ink shadow-lift transition-[opacity,visibility,transform] duration-200",
+              onRight ? "right-[calc(100%+0.75rem)] origin-bottom-right rounded-br-sm" : "left-[calc(100%+0.75rem)] origin-bottom-left rounded-bl-sm",
+              greeting
+                ? "max-w-60 cursor-pointer px-4 py-3"
+                : "invisible scale-90 px-3.5 py-2 text-sm font-bold opacity-0 group-hover/guide:visible group-hover/guide:scale-100 group-hover/guide:opacity-100",
+            )}
+          >
+            {greeting ? (
+              <>
+                <span className="block font-extrabold">Assalam o alaikum! I&apos;m Moiz Assistant.</span>
+                <span className="mt-0.5 block text-sm text-ink-soft">Tell me your days and budget, and I&apos;ll find your trip.</span>
+              </>
+            ) : unseen ? "New reply" : "Ask Moiz Assistant"}
+          </span>
+        ) : null}
+      </div>
     </>
   );
 }

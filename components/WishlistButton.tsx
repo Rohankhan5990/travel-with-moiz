@@ -19,14 +19,14 @@ export function WishlistButton({ slug, className }: { slug: string; className?: 
         toggle(slug);
       }}
       className={cn(
-        "flex h-9 w-9 items-center justify-center rounded-full backdrop-blur-md transition active:scale-90",
+        "flex h-11 w-11 items-center justify-center rounded-full transition-[background-color,color,transform] duration-200 active:scale-90",
         saved
-          ? "bg-rose-500 text-white shadow-lg shadow-rose-950/30"
-          : "bg-black/30 text-white hover:bg-black/45",
+          ? "bg-signal text-white"
+          : "bg-white text-ink hover:text-signal",
         className,
       )}
     >
-      <Heart className={cn("h-4.5 w-4 transition sm:h-5 sm:w-5", saved && "fill-current")} strokeWidth={2} />
+      <Heart className={cn("h-5 w-5", saved && "fill-current")} strokeWidth={2} />
     </button>
   );
 }

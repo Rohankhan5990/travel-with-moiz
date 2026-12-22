@@ -1,10 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
-import { History } from "lucide-react";
+import { TourCardImage } from "@/components/TourCardImage";
 import { tours } from "@/lib/tours";
-import { getTourCardImage } from "@/lib/tour-card-images";
+import { getTourCardImage, getTourCardTitle } from "@/lib/tour-card-images";
 import { formatTourDurationBadge } from "@/lib/tour-duration";
 import { useRecentlyViewed } from "@/lib/traveler-prefs";
 
@@ -19,34 +18,25 @@ export function RecentlyViewed() {
   if (recent.length === 0) return null;
 
   return (
-    <section className="section-surface-night px-4 pb-4 pt-16 sm:pt-20">
+    <section className="px-4 pb-4 pt-10">
       <div className="mx-auto max-w-7xl">
-        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.25em] text-brand-gold-light">
-          <History className="h-4 w-4" /> Continue planning
-        </p>
+        <h2 className="text-2xl font-extrabold tracking-tight text-ink">Tours you looked at</h2>
         <div className="no-scrollbar scroll-rail mt-5 snap-x gap-4 pb-2">
           {recent.map((tour) => (
             <Link
               key={tour.slug}
               href={`/tours/${tour.slug}`}
-              className="glass-soft group flex w-72 shrink-0 snap-start items-center gap-3.5 rounded-2xl p-3 transition hover:bg-white/12"
+              className="bg-ice group flex w-80 shrink-0 snap-start items-center gap-3.5 rounded-2xl p-3 transition hover:bg-lake/15"
             >
-              <span className="relative block h-16 w-20 shrink-0 overflow-hidden rounded-xl">
-                <Image
-                  src={getTourCardImage(tour)}
-                  alt=""
-                  fill
-                  loading="lazy"
-                  sizes="5rem"
-                  className="object-cover transition duration-500 group-hover:scale-105"
-                />
+              <span className="relative block h-16 w-20 shrink-0 overflow-hidden rounded-lg">
+                <TourCardImage src={getTourCardImage(tour)} alt="" sizes="10rem" />
               </span>
               <span className="min-w-0">
-                <span className="line-clamp-2 text-sm font-semibold leading-snug text-white">
-                  {tour.title}
+                <span className="line-clamp-2 font-bold leading-snug text-ink">
+                  {getTourCardTitle(tour)}
                 </span>
-                <span className="mt-1 block text-xs text-white/55">
-                  {formatTourDurationBadge(tour.duration)} · {tour.pricePerHead}
+                <span className="mt-1 block text-sm text-ink-soft">
+                  {formatTourDurationBadge(tour.duration).split(" - ")[0].toLowerCase()}, {tour.pricePerHead}
                 </span>
               </span>
             </Link>

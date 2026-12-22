@@ -1,3 +1,4 @@
+import { getTourCardImage } from "@/lib/tour-card-images";
 import type { Tour } from "@/lib/tour-types";
 import { serializeJsonLd } from "@/lib/json-ld";
 import { getSiteUrl } from "@/lib/site";
@@ -23,12 +24,12 @@ export function TourJsonLd({ tour, slug }: Props) {
     name: tour.title,
     description: tour.summary,
     url,
-    image: `${siteUrl}${tour.heroImage}`,
+    image: `${siteUrl}${encodeURI(getTourCardImage(tour))}`,
     provider: {
       "@type": "TravelAgency",
+      "@id": `${siteUrl}/#agency`,
       name: "Travel With Moiz",
       url: siteUrl,
-      telephone: "+923224294542",
     },
     touristType: ["Adventure", "Sightseeing"],
     itinerary: {

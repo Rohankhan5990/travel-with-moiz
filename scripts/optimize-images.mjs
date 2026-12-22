@@ -34,8 +34,8 @@ const JOBS = [
   {
     dir: path.join(PUBLIC, "images", "pakistan-places-images"),
     glob: /\.(jpe?g|png)$/i,
-    maxWidth: 960,
-    quality: 82,
+    maxWidth: 1600,
+    quality: 80,
   },
 ];
 
@@ -106,11 +106,25 @@ async function runJob({ dir, glob, maxWidth, quality, responsiveWidths }) {
   }
 }
 
+/** 640px and 1000px siblings for every destination photo, including ones that only exist as WebP. */
+async function writePlaceThumbnails() {
+  const dir = path.join(PUBLIC, "images", "pakistan-places-images");
+  const names = fs.readdirSync(dir).filter((name) => /\.webp$/i.test(name) && !/-(640|1000)\.webp$/i.test(name));
+  await Promise.all(
+    names.flatMap((name) =>
+      [640, 1000].map((width) =>
+        writeWebp(sharp(path.join(dir, name)), path.join(dir, name.replace(/\.webp$/i, `-${width}.webp`)), width, 74),
+      ),
+    ),
+  );
+}
+
 async function main() {
   console.info("[optimize-images] Generating WebP assets…");
   for (const job of JOBS) {
     await runJob(job);
   }
+  await writePlaceThumbnails();
   console.info("[optimize-images] Done.");
 }
 

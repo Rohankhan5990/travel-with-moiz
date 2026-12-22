@@ -1,27 +1,21 @@
 import type { MetadataRoute } from "next";
+import { destinations } from "@/lib/destinations";
+import { absoluteUrl } from "@/lib/site";
+import { getTourCardImage } from "@/lib/tour-card-images";
 import { tours } from "@/lib/tours";
-import { getSiteUrl } from "@/lib/site";
 
 export const dynamic = "force-static";
 
+const imageUrl = (path: string) => encodeURI(absoluteUrl(path)).replace(/&/g, "&amp;");
+
+/** No lastModified: a build date on every page would be wrong, and Google then ignores it. */
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = getSiteUrl();
-  const now = new Date();
-
-  const staticRoutes: MetadataRoute.Sitemap = [
-    { url: base, lastModified: now, changeFrequency: "weekly", priority: 1 },
-    { url: `${base}/tours`, lastModified: now, changeFrequency: "weekly", priority: 0.95 },
-    { url: `${base}/gallery`, lastModified: now, changeFrequency: "monthly", priority: 0.75 },
-    { url: `${base}/about`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
-    { url: `${base}/contact`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
+  return [
+    ...["/", "/tours", "/destinations", "/gallery", "/about", "/contact"].map((path) => ({ url: absoluteUrl(path) })),
+    ...destinations.map(({ slug, image }) => ({
+      url: absoluteUrl(`/destinations/${slug}`),
+      images: [imageUrl(image)],
+    })),
+    ...tours.map((tour) => ({ url: absoluteUrl(`/tours/${tour.slug}`), images: [imageUrl(getTourCardImage(tour))] })),
   ];
-
-  const tourRoutes: MetadataRoute.Sitemap = tours.map((tour) => ({
-    url: `${base}/tours/${tour.slug}`,
-    lastModified: now,
-    changeFrequency: "weekly" as const,
-    priority: 0.85,
-  }));
-
-  return [...staticRoutes, ...tourRoutes];
 }

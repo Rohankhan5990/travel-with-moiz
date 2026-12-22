@@ -1,46 +1,32 @@
-"use client";
+import { tidy } from "@/lib/destinations";
+import type { Tour } from "@/lib/tour-types";
 
-import { useState } from "react";
-import { ChevronDown } from "lucide-react";
-import type { Tour } from "@/lib/tours";
-import { cn } from "@/lib/utils";
-
+/** The route as a road: every day is a stop on the red line. */
 export function ItineraryAccordion({ tour }: { tour: Tour }) {
-  const [active, setActive] = useState(0);
-
   return (
-    <div className="space-y-2.5 sm:space-y-4">
-      {tour.itinerary.map((item, index) => (
-        <div
-          key={`${item.day}-${item.title}`}
-          className="rounded-xl border border-white/10 bg-white/[0.07] text-white backdrop-blur sm:rounded-[1.75rem]"
-        >
-          <button
-            type="button"
-            onClick={() => setActive(active === index ? -1 : index)}
-            className="flex w-full items-center justify-between gap-3 p-3 text-left sm:gap-4 sm:p-5"
-          >
-            <span>
-              <span className="block text-xs font-black uppercase tracking-[0.22em] text-cyan-300 sm:text-sm sm:tracking-[0.25em]">
-                {item.day}
-              </span>
-              <span className="mt-1.5 block text-lg font-black leading-snug sm:mt-2 sm:text-xl">
-                {item.title}
-              </span>
-            </span>
-            <ChevronDown
-              className={cn("h-4 w-4 shrink-0 transition sm:h-5 sm:w-5", active === index && "rotate-180")}
+    <ol>
+      {tour.itinerary.map((item, index) => {
+        const last = index === tour.itinerary.length - 1;
+        return (
+          <li key={item.day} className={`relative pl-10 sm:pl-14 ${last ? "" : "pb-10"}`}>
+            {last ? null : (
+              <span
+                aria-hidden
+                className="absolute bottom-0 left-[0.6875rem] top-3 w-[3px] bg-signal sm:left-[0.9375rem]"
+              />
+            )}
+            <span
+              aria-hidden
+              className="absolute left-0 top-0.5 h-[1.625rem] w-[1.625rem] rounded-full border-[7px] border-signal bg-white sm:left-1"
             />
-          </button>
-          <div className={cn("grid transition-all", active === index ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
-            <div className="overflow-hidden">
-              <p className="whitespace-pre-line px-3 pb-3 text-sm leading-relaxed text-slate-300 sm:px-5 sm:pb-5 sm:text-base sm:leading-8">
-                {item.details}
-              </p>
-            </div>
-          </div>
-        </div>
-      ))}
-    </div>
+            <p className="font-bold text-signal">{tidy(item.day)}</p>
+            <h3 className="mt-1 text-xl font-extrabold leading-snug tracking-tight sm:text-2xl">{tidy(item.title)}</h3>
+            <p className="mt-2 max-w-2xl whitespace-pre-line text-lg leading-relaxed text-ink-soft">
+              {tidy(item.details)}
+            </p>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

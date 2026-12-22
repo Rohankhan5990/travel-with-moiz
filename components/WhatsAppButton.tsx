@@ -7,10 +7,12 @@ export const whatsappIcon = "/icons/whatsapp.svg";
 export function WhatsAppButton({
   message,
   className,
+  tone = "ink",
   children = "Book on WhatsApp",
 }: {
   message?: string;
   className?: string;
+  tone?: "ink" | "white";
   children?: React.ReactNode;
 }) {
   return (
@@ -18,12 +20,9 @@ export function WhatsAppButton({
       href={message ? createWhatsAppUrl(message) : brand.whatsapp}
       target="_blank"
       rel="noreferrer"
-      className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-emerald-700 to-green-600 px-5 py-3 text-sm font-bold text-white shadow-2xl shadow-emerald-950/30 transition hover:-translate-y-0.5 hover:shadow-emerald-500/25",
-        className,
-      )}
+      className={cn("btn", tone === "white" ? "btn-white" : "btn-ink", className)}
     >
-      <Image src={whatsappIcon} alt="" width={20} height={20} className="h-5 w-5" />
+      <Image src={whatsappIcon} alt="" width={20} height={20} className="h-5 w-5 shrink-0" />
       {children}
     </a>
   );

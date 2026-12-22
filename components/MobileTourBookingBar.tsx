@@ -1,33 +1,24 @@
-import Image from "next/image";
-import { whatsappIcon } from "@/components/WhatsAppButton";
-import { createWhatsAppUrl } from "@/lib/whatsapp";
+import { WhatsAppButton } from "@/components/WhatsAppButton";
 
-export function MobileTourBookingBar({
-  message,
-  price,
-}: {
-  message: string;
-  price: string;
-}) {
+export function MobileTourBookingBar({ message, price }: { message: string; price: string }) {
   return (
-    <aside className="fixed inset-x-0 bottom-0 z-[65] border-t border-white/15 bg-brand-night/95 px-4 py-3 shadow-2xl shadow-black/60 backdrop-blur-xl md:hidden">
-      <div className="mx-auto flex max-w-lg items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-white/50">
-            Starting per head
+    <>
+      {/* Room for the bar, so it never sits on the last lines of the footer. */}
+      <style>{"@media (max-width: 1023px) { body { padding-bottom: 5rem } }"}</style>
+      <aside
+        aria-label="Book this tour"
+        className="fixed inset-x-0 bottom-0 z-[65] border-t border-line bg-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-10px_30px_-18px_rgb(11_27_69/0.35)] lg:hidden"
+      >
+        <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
+          <p className="min-w-0 leading-tight">
+            <span className="block text-xl font-extrabold tracking-tight">{price}</span>
+            <span className="text-sm text-ink-soft">per person</span>
           </p>
-          <p className="truncate text-sm font-bold text-brand-gold-light">{price}</p>
+          <WhatsAppButton message={message} className="shrink-0 bg-signal px-5 hover:bg-signal-deep">
+            Book on WhatsApp
+          </WhatsAppButton>
         </div>
-        <a
-          href={createWhatsAppUrl(message)}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-emerald-600 to-green-500 px-5 text-sm font-bold text-white shadow-lg shadow-emerald-950/40"
-        >
-          <Image src={whatsappIcon} alt="" width={20} height={20} className="h-5 w-5" />
-          Book on WhatsApp
-        </a>
-      </div>
-    </aside>
+      </aside>
+    </>
   );
 }

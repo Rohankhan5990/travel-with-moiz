@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "dev", "runtimeExecutable": "npx", "runtimeArgs": ["next", "dev", "-p", "3100"], "port": 3100 },
+    { "name": "site", "runtimeExecutable": "npx", "runtimeArgs": ["serve", "-l", "3100", "out"], "port": 3100 }
+  ]
+}
