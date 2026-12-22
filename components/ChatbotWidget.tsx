@@ -189,7 +189,7 @@ export function ChatbotWidget() {
         />
       ) : null}
 
-      <div style={{ left: at.x, top: at.y }} className={cn("group/guide fixed z-[66] transition-[opacity,visibility] duration-200", (stepAside || (open && phone)) && asideClass)}>
+      <div style={{ left: at.x, top: at.y }} className={cn("group/guide fixed z-40 transition-[opacity,visibility] duration-200", (stepAside || (open && phone)) && asideClass)}>
         <button
           ref={ball}
           type="button"
